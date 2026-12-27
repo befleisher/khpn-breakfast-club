@@ -143,7 +143,6 @@ footer{padding:18px 14px 28px;text-align:center;font-size:11px;color:var(--muted
     <button class="chip" data-filter="state" data-value="VT">VT</button>
   </div>
   <div class="filter-row" id="meal-filter">
-    <button class="chip active" data-filter="meal" data-value="all">All meals</button>
     <button class="chip" data-filter="meal" data-value="SAT_BREAKFAST">Sat breakfast</button>
     <button class="chip" data-filter="meal" data-value="SAT_LUNCH">Sat lunch</button>
     <button class="chip" data-filter="meal" data-value="SUN_BREAKFAST">Sun breakfast</button>
@@ -2440,11 +2439,17 @@ document.querySelectorAll('[data-filter]').forEach(b => {
         else allBtn.classList.remove('active');
       }
     } else {
-      // Single-select behavior for status and meal
-      document.querySelectorAll(`[data-filter="${f}"]`).forEach(x => x.classList.remove('active'));
-      b.classList.add('active');
-      if (f === 'status') state.status = v;
-      if (f === 'meal')   state.meal = v;
+      if (f === 'meal') {
+        // Meal: tap to select one, tap the active one again to clear (no "All meals" button)
+        const wasActive = b.classList.contains('active');
+        document.querySelectorAll('[data-filter="meal"]').forEach(x => x.classList.remove('active'));
+        if (wasActive) { state.meal = 'all'; } else { b.classList.add('active'); state.meal = v; }
+      } else {
+        // Single-select behavior for status
+        document.querySelectorAll(`[data-filter="${f}"]`).forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        state.status = v;
+      }
     }
     render();
   });
