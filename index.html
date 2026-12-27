@@ -29,7 +29,7 @@ header{background:linear-gradient(135deg,var(--bg) 0%,var(--bg2) 100%);color:#ff
 .controls{padding:12px 14px 8px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:94px;z-index:40}
 .search{width:100%;padding:11px 14px;font-size:15px;border:1.5px solid var(--line);border-radius:11px;font-family:inherit;background:var(--paper)}
 .search:focus{outline:none;border-color:var(--bg)}
-.filter-row{display:flex;gap:6px;margin-top:9px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.filter-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;padding-bottom:2px}
 .filter-row::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;padding:6px 12px;font-size:12px;font-weight:600;border:1.5px solid var(--line);border-radius:99px;background:#fff;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .15s}
 .chip.active{background:var(--bg);color:#fff;border-color:var(--bg)}
@@ -124,11 +124,11 @@ footer{padding:18px 14px 28px;text-align:center;font-size:11px;color:var(--muted
     <button class="chip yellow" data-filter="status" data-value="UNCONFIRMED,PLANNED,TEMP_CLOSED">Call to confirm</button>
   </div>
   <div class="filter-row" id="band-filter">
-    <button class="chip active" data-filter="band" data-value="all">Any distance</button>
-    <button class="chip" data-filter="band" data-value="0">Under 50 nm</button>
-    <button class="chip" data-filter="band" data-value="50">50–100 nm</button>
-    <button class="chip" data-filter="band" data-value="100">100–150 nm</button>
-    <button class="chip" data-filter="band" data-value="150">150–200 nm</button>
+    <button class="chip active" data-filter="band" data-value="all">Any nm</button>
+    <button class="chip" data-filter="band" data-value="0"><50</button>
+    <button class="chip" data-filter="band" data-value="50">50–100</button>
+    <button class="chip" data-filter="band" data-value="100">100–150</button>
+    <button class="chip" data-filter="band" data-value="150">150–200</button>
   </div>
   <div class="filter-row" id="state-filter">
     <button class="chip active" data-filter="state" data-value="all">All states</button>
@@ -143,10 +143,10 @@ footer{padding:18px 14px 28px;text-align:center;font-size:11px;color:var(--muted
     <button class="chip" data-filter="state" data-value="VT">VT</button>
   </div>
   <div class="filter-row" id="meal-filter">
-    <button class="chip" data-filter="meal" data-value="SAT_BREAKFAST">Sat breakfast</button>
-    <button class="chip" data-filter="meal" data-value="SAT_LUNCH">Sat lunch</button>
-    <button class="chip" data-filter="meal" data-value="SUN_BREAKFAST">Sun breakfast</button>
-    <button class="chip" data-filter="meal" data-value="SUN_LUNCH">Sun lunch</button>
+    <button class="chip active" data-filter="meal" data-value="SAT_BREAKFAST">Sat bkfst</button>
+    <button class="chip active" data-filter="meal" data-value="SAT_LUNCH">Sat lunch</button>
+    <button class="chip active" data-filter="meal" data-value="SUN_BREAKFAST">Sun bkfst</button>
+    <button class="chip active" data-filter="meal" data-value="SUN_LUNCH">Sun lunch</button>
   </div>
 </div>
 
@@ -2360,7 +2360,7 @@ footer{padding:18px 14px 28px;text-align:center;font-size:11px;color:var(--muted
 
 <script>
 const total = 38;
-const state = { q:"", status:"all", states:new Set(), bands:new Set(), meal:"all", sort:"dist" };
+const state = { q:"", status:"all", states:new Set(), bands:new Set(), meals:new Set(["SAT_BREAKFAST","SAT_LUNCH","SUN_BREAKFAST","SUN_LUNCH"]), sort:"dist" };
 const cards = Array.from(document.querySelectorAll('.card'));
 cards.forEach(c => c.classList.add('collapsed'));
 
@@ -2384,16 +2384,17 @@ function matches(c){
   if (state.states.size > 0 && !state.states.has(c.dataset.state)) return false;
   // Multi-select distance bands (OR within bands, AND with other filters)
   if (state.bands.size > 0 && !state.bands.has(c.dataset.band)) return false;
-  if (state.meal !== "all"){
+  // Meals: all four on by default (no filter). Turn off the ones you don't want;
+  // a card shows if it offers ANY meal that is still on. All off = nothing shown.
+  if (state.meals.size < 4){
     const m = c.dataset;
-    const breakfastSat = ["BREAKFAST_LUNCH","BREAKFAST_ONLY"];
-    const breakfastSun = ["BREAKFAST_LUNCH","BREAKFAST_ONLY"];
-    const lunchSat = ["BREAKFAST_LUNCH","LUNCH_ONLY","LATER_BRUNCH"];
-    const lunchSun = ["BREAKFAST_LUNCH","LUNCH_ONLY","LATER_BRUNCH"];
-    if (state.meal === "SAT_BREAKFAST" && !breakfastSat.includes(m.satMeal)) return false;
-    if (state.meal === "SUN_BREAKFAST" && !breakfastSun.includes(m.sunMeal)) return false;
-    if (state.meal === "SAT_LUNCH"     && !lunchSat.includes(m.satMeal))     return false;
-    if (state.meal === "SUN_LUNCH"     && !lunchSun.includes(m.sunMeal))     return false;
+    const bk = ["BREAKFAST_LUNCH","BREAKFAST_ONLY"];
+    const ln = ["BREAKFAST_LUNCH","LUNCH_ONLY","LATER_BRUNCH"];
+    const ok = (state.meals.has("SAT_BREAKFAST") && bk.includes(m.satMeal)) ||
+               (state.meals.has("SUN_BREAKFAST") && bk.includes(m.sunMeal)) ||
+               (state.meals.has("SAT_LUNCH")     && ln.includes(m.satMeal)) ||
+               (state.meals.has("SUN_LUNCH")     && ln.includes(m.sunMeal));
+    if (!ok) return false;
   }
   return true;
 }
@@ -2440,10 +2441,9 @@ document.querySelectorAll('[data-filter]').forEach(b => {
       }
     } else {
       if (f === 'meal') {
-        // Meal: tap to select one, tap the active one again to clear (no "All meals" button)
-        const wasActive = b.classList.contains('active');
-        document.querySelectorAll('[data-filter="meal"]').forEach(x => x.classList.remove('active'));
-        if (wasActive) { state.meal = 'all'; } else { b.classList.add('active'); state.meal = v; }
+        // Meals toggle on/off like states (all four start on)
+        if (state.meals.has(v)) { state.meals.delete(v); b.classList.remove('active'); }
+        else { state.meals.add(v); b.classList.add('active'); }
       } else {
         // Single-select behavior for status
         document.querySelectorAll(`[data-filter="${f}"]`).forEach(x => x.classList.remove('active'));
